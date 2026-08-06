@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2U3 單字句子練習</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #AEC6CF;
+            --primary-dark: #89A8B6;
+            --secondary: #FFB7B2;
+            --secondary-dark: #E29994;
+            --tertiary: #FDFD96;
+            --bg-color: #F4F6F9;
+            --text-color: #4A4A4A;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            padding: 30px;
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            color: var(--primary-dark);
+        }
+
+        .btn {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-start { background-color: var(--secondary); color: white; font-size: 1.5rem; padding: 15px 40px; display: block; margin: 30px auto; }
+        .btn-start:hover { background-color: var(--secondary-dark); }
+
+        .btn-play { background-color: var(--primary); color: white; margin-right: 10px; }
+        .btn-play:hover { background-color: var(--primary-dark); }
+
+        .btn-record { background-color: var(--secondary); color: white; }
+        .btn-record.recording { background-color: #ff6b6b; animation: pulse 1.5s infinite; }
+        .btn-record:hover:not(.recording) { background-color: var(--secondary-dark); }
+
+        .btn-next { background-color: var(--tertiary); color: #8C8C00; font-size: 1.2rem; width: 100%; margin-top: 20px; padding: 15px; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255, 107, 107, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+
+        /* Screens */
+        #start-screen, #game-screen, #end-screen { display: none; }
+        #start-screen.active, #game-screen.active, #end-screen.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Progress Bar */
+        .progress-container { width: 100%; background-color: #e0e0e0; border-radius: 25px; margin-bottom: 20px; height: 20px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: var(--primary); width: 0%; transition: width 0.3s ease; }
+
+        /* Card sections */
+        .section-card {
+            background-color: #f9fbfd;
+            border: 2px solid var(--primary);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .target-text { font-size: 1.8rem; font-weight: 600; color: var(--primary-dark); margin-bottom: 5px; }
+        .target-translation { font-size: 1rem; color: #7f8c8d; margin-bottom: 15px; }
+        
+        .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .speed-control { margin-left: auto; font-size: 0.9rem; display: flex; align-items: center; gap: 5px; }
+        
+        .feedback-area {
+            background: #fff;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px dashed #ccc;
+            min-height: 50px;
+        }
+
+        .stars { color: #FFD700; font-size: 1.5rem; margin-bottom: 5px; }
+        .you-said { font-size: 1rem; color: #555; font-style: italic; }
+        
+        /* Utility */
+        .hidden { display: none !important; }
+        .error-msg { color: #e74c3c; font-size: 0.9rem; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Start Screen -->
+    <div id="start-screen" class="active">
+        <h1>✨ B2U3 單字句子練習 ✨</h1>
+        <p style="text-align: center; font-size: 1.2rem;">準備好挑戰你的英語發音了嗎？<br>點擊下方按鈕開始闖關！</p>
+        <button class="btn btn-start" onclick="startGame()">Start Game 🚀</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen">
+        <h2 id="unit-title">B2U3 單字句子練習</h2>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <!-- Word Section -->
+        <div class="section-card">
+            <div class="target-text" id="word-text"></div>
+            <div class="target-translation" id="word-translation"></div>
+            <div class="controls">
+                <button class="btn btn-play" onclick="playAudio('word')">🔊 Play</button>
+                <button class="btn btn-record" id="btn-record-word" onclick="toggleRecord('word')">🎤 Record</button>
+                <div class="speed-control">
+                    <label>語速:</label>
+                    <select id="speed-word">
+                        <option value="1">Normal (1.0x)</option>
+                        <option value="0.7">Slow (0.7x)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="feedback-area" id="feedback-word">
+                <div class="stars" id="stars-word"></div>
+                <div class="you-said" id="yousaid-word">等待錄音...</div>
+                <div class="error-msg hidden" id="error-word"></div>
+            </div>
+        </div>
+
+        <!-- Sentence Section -->
+        <div class="section-card">
+            <div class="target-text" id="sentence-text" style="font-size: 1.4rem;"></div>
+            <div class="target-translation" id="sentence-translation"></div>
+            <div class="controls">
+                <button class="btn btn-play" onclick="playAudio('sentence')">🔊 Play</button>
+                <button class="btn btn-record" id="btn-record-sentence" onclick="toggleRecord('sentence')">🎤 Record</button>
+                <div class="speed-control">
+                    <label>語速:</label>
+                    <select id="speed-sentence">
+                        <option value="1">Normal (1.0x)</option>
+                        <option value="0.7">Slow (0.7x)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="feedback-area" id="feedback-sentence">
+                <div class="stars" id="stars-sentence"></div>
+                <div class="you-said" id="yousaid-sentence">等待錄音...</div>
+                <div class="error-msg hidden" id="error-sentence"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-next" id="btn-next" onclick="nextLevel()" disabled>Next Level ➡</button>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen">
+        <h1>🎉 闖關完成！ 🎉</h1>
+        <h2 id="final-score"></h2>
+        <p style="text-align: center;">太棒了！你已經完成了所有的挑戰。</p>
+        <button class="btn btn-start" onclick="location.reload()">Play Again 🔄</button>
+    </div>
+</div>
+
+<script>
+    // --- Data ---
+    const lessonData = [
+        {
+            word: "design",
+            wordTrans: "vt. 設計",
+            sentence: "The engineers designed a new online pre-order application for customers to order meals before they arrive at the restaurant.",
+            sentenceTrans: "工程師設計了一個新的線上預訂應用程式，讓顧客能在抵達餐廳前先點餐。"
+        },
+        {
+            word: "design",
+            wordTrans: "n. [C] 設計",
+            sentence: "The design of the jeans was once very fashionable, but now it is not a popular kind of clothing anymore.",
+            sentenceTrans: "這款牛仔褲的設計曾經非常新潮，但現在已經沒有那麼受歡迎了。"
+        },
+        {
+            word: "perspective",
+            wordTrans: "n. [C] 觀點，想法",
+            sentence: "Watching the international news gives us a broader perspective on the current political situation in the world.",
+            sentenceTrans: "觀看國際新聞讓我們對全世界目前的政治局勢有更廣闊的觀點。"
+        },
+        {
+            word: "reflect",
+            wordTrans: "vi. 深思",
+            sentence: "Sometimes a failure can be a good chance for a person to reflect on how to improve in the future.",
+            sentenceTrans: "有時失敗可能是讓一個人深思未來如何改進的好機會。"
+        }
+    ];
+
+    // --- State Variables ---
+    let currentIndex = 0;
+    let totalScore = 0; // Out of (lessonData.length * 10)
+    let isRecording = false;
+    let currentRecordType = ''; // 'word' or 'sentence'
+    let recognition = null;
+    let finalTranscript = '';
+    
+    // Status flags to unlock Next button
+    let wordCompleted = false;
+    let sentenceCompleted = false;
+
+    // --- Initialization ---
+    function initSpeechRecognition() {
+        window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!window.SpeechRecognition) {
+            alert("您的瀏覽器不支援語音辨識，請使用最新版的 Google Chrome。");
+            return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript;
+                } else {
+                    interimTranscript += event.results[i][0].transcript;
+                }
+            }
+            document.getElementById(`yousaid-${currentRecordType}`).innerText = finalTranscript + interimTranscript;
+        };
+
+        recognition.onerror = (event) => {
+            console.error(event.error);
+            const errEl = document.getElementById(`error-${currentRecordType}`);
+            errEl.innerText = "語音辨識發生錯誤或未偵測到聲音，請再試一次。";
+            errEl.classList.remove('hidden');
+            stopRecording(false);
+        };
+
+        recognition.onend = () => {
+            if (isRecording) {
+                // If stopped by system unexpectedly, restart or handle. Here we just stop.
+                stopRecording(true);
+            }
+        };
+    }
+
+    function startGame() {
+        initSpeechRecognition();
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        loadLevel();
+    }
+
+    function loadLevel() {
+        const data = lessonData[currentIndex];
+        
+        // Reset UI
+        wordCompleted = false;
+        sentenceCompleted = false;
+        checkNextButton();
+        
+        document.getElementById('word-text').innerText = data.word;
+        document.getElementById('word-translation').innerText = data.wordTrans;
+        document.getElementById('sentence-text').innerText = data.sentence;
+        document.getElementById('sentence-translation').innerText = data.sentenceTrans;
+
+        ['word', 'sentence'].forEach(type => {
+            document.getElementById(`stars-${type}`).innerText = '';
+            document.getElementById(`yousaid-${type}`).innerText = '等待錄音...';
+            document.getElementById(`error-${type}`).classList.add('hidden');
+            const btn = document.getElementById(`btn-record-${type}`);
+            btn.innerText = '🎤 Record';
+            btn.classList.remove('recording');
+        });
+
+        updateProgress();
+    }
+
+    function updateProgress() {
+        const progress = (currentIndex / lessonData.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progress}%`;
+    }
+
+    // --- Audio Playback ---
+    function playAudio(type) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const text = type === 'word' ? lessonData[currentIndex].word : lessonData[currentIndex].sentence;
+            const speed = parseFloat(document.getElementById(`speed-${type}`).value);
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = speed;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // --- Recording & Grading ---
+    function toggleRecord(type) {
+        if (!recognition) return;
+        
+        const btn = document.getElementById(`btn-record-${type}`);
+        
+        if (isRecording) {
+            // Stop recording
+            if (currentRecordType === type) {
+                stopRecording(true);
+            } else {
+                alert("請先完成當前錄音！");
+            }
+        } else {
+            // Start recording
+            currentRecordType = type;
+            finalTranscript = '';
+            document.getElementById(`yousaid-${type}`).innerText = '聆聽中...';
+            document.getElementById(`error-${type}`).classList.add('hidden');
+            document.getElementById(`stars-${type}`).innerText = '';
+            
+            btn.innerText = '🛑 Stop & Grade';
+            btn.classList.add('recording');
+            isRecording = true;
+            
+            try {
+                recognition.start();
+            } catch(e) {
+                console.log("Recognition already started");
+            }
+        }
+    }
+
+    function stopRecording(processGrade) {
+        isRecording = false;
+        recognition.stop();
+        
+        const btn = document.getElementById(`btn-record-${currentRecordType}`);
+        btn.innerText = '🎤 Record';
+        btn.classList.remove('recording');
+
+        if (processGrade) {
+            setTimeout(() => { gradeRecording(currentRecordType); }, 500); // Wait for final transcript
+        }
+    }
+
+    function gradeRecording(type) {
+        const targetText = type === 'word' ? lessonData[currentIndex].word : lessonData[currentIndex].sentence;
+        const spokenText = finalTranscript.trim();
+        
+        if (!spokenText) {
+            const errEl = document.getElementById(`error-${type}`);
+            errEl.innerText = "未偵測到聲音，不予計分，請重新錄音。";
+            errEl.classList.remove('hidden');
+            document.getElementById(`yousaid-${type}`).innerText = '無語音輸入';
+            return;
+        }
+
+        const score = calculateScore(targetText, spokenText);
+        totalScore += score;
+        
+        // Display Stars
+        document.getElementById(`stars-${type}`).innerText = '⭐'.repeat(score);
+        document.getElementById(`yousaid-${type}`).innerText = `You said: "${spokenText}"`;
+
+        // Mark as completed
+        if (type === 'word') wordCompleted = true;
+        if (type === 'sentence') sentenceCompleted = true;
+        
+        checkNextButton();
+    }
+
+    // --- Levenshtein Algorithm ---
+    function getLevenshteinDistance(a, b) {
+        if (a.length === 0) return b.length;
+        if (b.length === 0) return a.length;
+        const matrix = [];
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+        for (let i = 1; i <= b.length; i++) {
+            for (let j = 1; j <= a.length; j++) {
+                if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                    matrix[i][j] = matrix[i - 1][j - 1];
+                } else {
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j - 1] + 1, // substitution
+                        Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1) // insertion / deletion
+                    );
+                }
+            }
+        }
+        return matrix[b.length][a.length];
+    }
+
+    function calculateScore(target, spoken) {
+        // Normalize strings: lowercase and remove punctuation
+        const normalize = (str) => str.toLowerCase().replace(/[^\w\s]/g, '').trim();
+        const t = normalize(target);
+        const s = normalize(spoken);
+        
+        if (t.length === 0) return 0;
+        
+        const dist = getLevenshteinDistance(t, s);
+        const maxLen = Math.max(t.length, s.length);
+        const similarity = (maxLen - dist) / maxLen;
+
+        if (similarity >= 0.9) return 5;
+        if (similarity >= 0.75) return 4;
+        if (similarity >= 0.5) return 3;
+        if (similarity >= 0.3) return 2;
+        return 1;
+    }
+
+    // --- Navigation ---
+    function checkNextButton() {
+        const nextBtn = document.getElementById('btn-next');
+        if (wordCompleted && sentenceCompleted) {
+            nextBtn.disabled = false;
+        } else {
+            nextBtn.disabled = true;
+        }
+    }
+
+    function nextLevel() {
+        currentIndex++;
+        if (currentIndex < lessonData.length) {
+            loadLevel();
+        } else {
+            endGame();
+        }
+    }
+
+    function endGame() {
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('end-screen').classList.add('active');
+        const maxScore = lessonData.length * 10; // 5 stars for word, 5 for sentence
+        document.getElementById('final-score').innerText = `總評分: ${totalScore} / ${maxScore} 星星`;
+    }
+</script>
+
+</body>
+</html>
